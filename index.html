@@ -65,9 +65,9 @@ details code{background:var(--panel);padding:1px 6px;border-radius:6px;color:var
   <p class="sub">시를 붙여 넣고 배경 사진을 고르면, 그 자리에서 릴스 영상을 만들어 드려요.</p>
 
   <div id="samsung" class="done" style="margin:0 0 24px">
-    <div>삼성 인터넷에서는 만든 영상이 저장되지 않는 경우가 있어요. <b>크롬</b>으로 열어서 만들어 주세요.</div>
-    <div class="row"><a id="toChrome" class="btn" href="#">크롬으로 열기</a></div>
-    <p class="hint">버튼이 안 되면 크롬 앱을 열고 주소창에 jsmn112-ai.github.io/kyungi-reels 를 입력해 주세요.</p>
+    <div>지금은 카카오톡 같은 <b>앱 안의 브라우저</b>로 열려 있어서 영상 저장이 막힐 수 있어요. 휴대폰 기본 브라우저(삼성 인터넷, 크롬, 사파리 등)로 열어 주세요.</div>
+    <div class="row"><a id="toChrome" class="btn" href="#">기본 브라우저로 열기</a></div>
+    <p class="hint">버튼이 안 되면 화면 오른쪽 위(또는 아래) ⋮ 메뉴에서 「다른 브라우저로 열기」를 눌러 주세요.</p>
   </div>
 
   <div class="grid">
@@ -584,7 +584,7 @@ async function showResult(blob, b) {
   $("#saveHint").textContent = ext !== "mp4"
     ? "이 브라우저는 MP4를 못 만들어 WebM으로 저장해요. 인스타에 올리려면 크롬이나 사파리 최신 버전을 써 주세요."
     : isAndroid
-      ? "갤럭시: 「MP4 내려받기」를 누르면 「내 파일 › 다운로드」에 저장돼요. 저장이 안 되면 「공유하기」로 인스타에 바로 보내거나" + (isSamsung ? " 크롬에서 다시 만들어 주세요." : " 페이지를 새로고침한 뒤 다시 만들어 주세요.")
+      ? "갤럭시: 「MP4 내려받기」를 누르면 「내 파일 › 다운로드」에 저장돼요. 저장이 안 되면 「공유하기」로 인스타에 바로 보내거나" + " 크롬에서 열어 다시 만들어 주세요."
       : canShare ? "아이폰: 「사진 앱에 저장 · 공유」 → 「비디오 저장」. 컴퓨터: 「MP4 내려받기」." : "「MP4 내려받기」를 누르면 다운로드 폴더에 저장돼요.";
   $("#done").style.display = "block";
   document.querySelector('[data-view="video"]').style.display = "";
@@ -651,9 +651,17 @@ poem.oninput = () => { try { localStorage.setItem("kyungi-poem", poem.value); } 
 paintSwatches();
 // 예전에 설치된 다운로드 도우미(서비스 워커)를 지워서 원래 방식으로 되돌림
 try { navigator.serviceWorker && navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())); } catch (e) {}
-if (isSamsung) { // 삼성 인터넷: 만든 영상 저장이 안 되는 경우가 있어 크롬으로 열기 안내
-  const sb = $("#samsung"); sb.style.display = "block";
-  $("#toChrome").href = "intent://" + location.host + location.pathname + "#Intent;scheme=https;package=com.android.chrome;end";
+{ // 카카오톡·인스타 등 앱 안의 브라우저에선 파일 저장이 막혀 있어 기본 브라우저로 내보냄
+  const ua = navigator.userAgent, here = location.href.split("#")[0];
+  const kakao = /KAKAOTALK/i.test(ua);
+  const inApp = kakao || /NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|DaumApps|everytimeApp|; wv\)/i.test(ua);
+  if (inApp) {
+    $("#samsung").style.display = "block";
+    const go = $("#toChrome");
+    go.href = kakao ? "kakaotalk://web/openExternal?url=" + encodeURIComponent(here)
+      : isAndroid ? "intent://" + location.host + location.pathname + "#Intent;scheme=https;end" : here;
+    if (kakao) location.href = go.href; // 카카오톡은 바로 기본 브라우저로 열기
+  }
 }
 
 // 서체 불러오기 (본명조 Light)
